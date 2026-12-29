@@ -1,8 +1,10 @@
 # CapsLayer
 
-Hold **CapsLock** to turn the home row into arrow keys. Use **H** to move left, **J** to move down, **K** to move up, and **L** to move right. CapsLayer leaves **Space** free for typing and chorded input in tools such as SharpInput.
+我的 Windows 快捷键合集 | My personal collection of Windows keyboard shortcuts
 
-CapsLayer runs on Windows with [AutoHotkey v2](https://www.autohotkey.com/). All 68 shortcuts are built in. No separate configuration file is required.
+I use **CapsLock** as a modifier to move the cursor, edit text, type symbols, and enter numbers. For example, holding **CapsLock** turns **H**, **J**, **K**, and **L** into arrow keys. This leaves **Space** free for typing and chorded input in tools such as SharpInput.
+
+The script runs on [AutoHotkey v2](https://www.autohotkey.com/). All 68 shortcuts are built in, so there’s no separate configuration file to set up.
 
 ## Quick start
 
