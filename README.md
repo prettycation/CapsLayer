@@ -4,19 +4,24 @@
 
 I use **CapsLock** as a modifier to move the cursor, edit text, type symbols, and enter numbers. For example, holding **CapsLock** turns **H**, **J**, **K**, and **L** into arrow keys. This leaves **Space** free for typing and chorded input in tools such as SharpInput.
 
-The script runs on [AutoHotkey v2](https://www.autohotkey.com/). All 68 shortcuts are built in, so there’s no separate configuration file to set up.
+CapsLayer includes [AutoHotkey v2](runtime/README.md) for 32-bit and 64-bit Windows. All 68 shortcuts are built in.
 
 ## Quick start
 
-1. Exit any other tool that handles the same shortcuts, including SpaceKey or a separate Alt menu script.
-2. Download the standalone [CapsLayer.ahk](https://github.com/prettycation/CapsLayer/releases/latest/download/CapsLayer.ahk) and run it with AutoHotkey v2.
-3. In a text editor, hold `CapsLock` and `S`, then tap `K`. CapsLayer inserts `()` and places the cursor between the parentheses.
+1. Exit other tools that handle the same shortcuts, including SpaceKey or a separate Alt menu script.
+2. [Download the repository ZIP](https://github.com/prettycation/CapsLayer/archive/refs/heads/main.zip), extract the whole folder, and double-click `CapsLayer.cmd`. The launcher uses the copy of AutoHotkey in `runtime`.
+3. In the shortcut panel, search for `圆括号` or `parentheses`. In a text editor, hold `CapsLock` and `S`, then tap `K` to insert `()` with the cursor between the parentheses.
 
-For the portable version, download the ZIP from the [latest release](https://github.com/prettycation/CapsLayer/releases/latest), extract it, and run `CapsLayer.cmd`. The launcher looks for AutoHotkey v2 in Scoop and standard Windows installation directories.
+With [margin](https://github.com/prettycation/margin) added to Scoop, run `scoop install margin/prettycation.CapsLayer` and then `capslayer`. If you have an older version, exit it from the tray before updating.
 
-Use **Suspend Hotkeys** in the tray menu to pause shortcuts or **Exit** to quit. To run CapsLayer at sign-in, place a shortcut to the script or launcher in `shell:startup`.
+## Shortcut panel and tray
 
-If you installed CapsLayer with Scoop, see [the migration instructions in margin](https://github.com/prettycation/margin/pull/71).
+- Search by key, combination, or action in Chinese or English. Use the layer filter to narrow the list. The panel reads the same bindings as the hotkey engine.
+- The panel follows the Windows app theme automatically, using [Catppuccin](https://catppuccin.com/palette/) Latte in light mode and Mocha in dark mode.
+- Close the panel or press Escape to hide it. Click the tray icon to pause or resume. Right-click for **查看快捷键** (open the panel), **登录时启动** (start at sign-in), the program folder, reload, or **退出** (quit). Run `CapsLayer.cmd --tray` to start with the panel hidden.
+- Sign-in launch is off by default. Enabling it creates `CapsLayer.lnk` in your Startup folder. Scoop installations use the stable launcher in `shims`. Before moving or removing a portable copy, turn off **登录时启动**. If you previously created a shortcut yourself, check `shell:startup` for older entries. CapsLayer leaves unrelated shortcuts alone.
+
+Exit CapsLayer before replacing files or uninstalling.
 
 ## Keymap
 
@@ -75,17 +80,19 @@ CapsLayer recognizes `helium.exe` and copies of `chrome.exe` under a Helium dire
 
 ## Development
 
-The repository entry point `CapsLayer.ahk` loads [the keymap](src/Layout.ahk), [actions](src/Actions.ahk), and [the hotkey engine](src/Engine.ahk) from `src`. Keep that directory alongside the entry point when running from source.
+[CapsLayer.ahk](CapsLayer.ahk) loads the [layout](src/Layout.ahk), [actions](src/Actions.ahk), [engine](src/Engine.ahk), and [panel](src/Interface.ahk). Edit the layout to change a binding. Add a label and search terms to [Keymap.ahk](src/Keymap.ahk) for a new action.
 
-To run the tests, open PowerShell 7 in the repository root. Adjust the interpreter path for your installation.
+Run the tests in PowerShell from the repository root. On 32-bit Windows, use `AutoHotkey32.exe`.
 
 ```powershell
-$ahk = Join-Path $env:ProgramFiles 'AutoHotkey\v2\AutoHotkey64.exe'
+$ahk = '.\runtime\AutoHotkey64.exe'
+& $ahk /ErrorStdOut /Validate .\CapsLayer.ahk | Out-Host
 & $ahk /ErrorStdOut .\tests\Check.ahk | Out-Host
+& $ahk /ErrorStdOut .\tests\Interface.ahk | Out-Host
 ```
 
-The tests check all bindings, Helium detection, key repeat, and hotkey registration while suspended. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
+The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. The panel tests check both color palettes in a hidden window and use a temporary folder for sign-in shortcuts. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
 
 ## Credits and license
 
-[SpaceKey](https://github.com/abgox/SpaceKey/tree/7a0a50a03eb40e731cd5eccc7a96aaf0ad10a833) inspired the layout and several actions. CapsLayer is independently maintained and distributed under the [MIT License](LICENSE).
+[SpaceKey](https://github.com/abgox/SpaceKey/tree/7a0a50a03eb40e731cd5eccc7a96aaf0ad10a833) inspired the layout and several actions. The panel uses colors from [Catppuccin](https://github.com/catppuccin/palette). CapsLayer's scripts and icons are distributed under the [MIT License](LICENSE). The [bundled AutoHotkey interpreter](runtime/README.md) has its own license.

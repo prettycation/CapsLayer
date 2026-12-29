@@ -1,2 +1,6 @@
 * text=auto eol=lf
 *.cmd text eol=crlf
+*.exe binary
+*.ico binary
+*.zip binary
+runtime/license.txt -text whitespace=cr-at-eol
