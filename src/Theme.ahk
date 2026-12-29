@@ -21,10 +21,19 @@ class PanelTheme {
         ui.colors := p
         ui.win.BackColor := p.background
         ui.title.SetFont("c" p.mauve)
-        ui.state.SetFont("c" (A_IsSuspended ? p.paused : p.active))
+        headers := [ui.keysHeader, ui.actionsHeader]
+        controls := [ui.list, ui.query, ui.layer]
+        if ui.guide {
+            headers.Push(ui.contextHeader)
+            ui.footer.SetFont("c" p.muted)
+        } else {
+            ui.state.SetFont("c" (A_IsSuspended ? p.paused : p.active))
+            ui.startup.Opt("c" p.text)
+            controls.Push(ui.pauseButton)
+        }
         for label in [ui.hint, ui.count, ui.searchLabel]
             label.SetFont("c" p.muted)
-        for label in [ui.keysHeader, ui.actionsHeader] {
+        for label in headers {
             label.Opt("Background" p.surface)
             label.SetFont("c" p.text)
         }
@@ -32,9 +41,8 @@ class PanelTheme {
             ctrl.Opt("Background" p.mantle)
             ctrl.SetFont("c" p.text)
         }
-        ui.startup.Opt("c" p.text)
         ; Windows draws the native buttons, scrollbars and window frame.
-        for ctrl in [ui.pauseButton, ui.list, ui.query, ui.layer] {
+        for ctrl in controls {
             style := ctrl = ui.layer || ctrl = ui.query ? "CFD" : "Explorer"
             DllCall("uxtheme\SetWindowTheme", "ptr", ctrl.Hwnd, "str", (dark ? "DarkMode_" : "") style, "ptr", 0)
         }

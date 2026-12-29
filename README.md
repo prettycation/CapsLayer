@@ -23,6 +23,28 @@ With [margin](https://github.com/prettycation/margin) added to Scoop, run `scoop
 
 Exit CapsLayer before replacing files or uninstalling.
 
+## External shortcut guides
+
+Open a searchable, read-only guide from another app with `CapsLayer-Panel.cmd <file.tsv>`. This separate window uses the same theme and search controls. The drop-down switches between the supplied shortcuts and CapsLayer's built-in layers. Opening a guide replaces the previous external guide. It leaves the tray instance and keyboard shortcuts alone.
+
+The first line contains the source name and an optional heading for notes. Each subsequent line contains a shortcut, an action, and optionally a note if the heading was provided. Separate fields with a tab and use UTF-8. The reader accepts up to 2,000 shortcuts and 256 KiB. Actions are displayed as text and never executed.
+
+```powershell
+$path = Join-Path $env:TEMP ("guide-" + [guid]::NewGuid() + ".tsv")
+try {
+    @(
+        "Editor`tWhen selecting text"
+        "Ctrl + F`tFind`tFind selection"
+        "Ctrl + S`tSave"
+    ) | Set-Content -LiteralPath $path -Encoding utf8
+    & .\CapsLayer-Panel.cmd $path
+} finally {
+    Remove-Item -LiteralPath $path -ErrorAction SilentlyContinue
+}
+```
+
+The launcher waits for the window to close. Press Escape or use the close button to exit. Invalid files return a nonzero exit code. The caller owns the file and can remove it after the launcher returns.
+
 ## Keymap
 
 Hold **CapsLock** for every shortcut below. For a second layer, also hold its letter before pressing the target key. Release the layer key to return to the main layer. For example, `CapsLock + F + J` sends Page Down.
@@ -87,11 +109,12 @@ Run the tests in PowerShell from the repository root. On 32-bit Windows, use `Au
 ```powershell
 $ahk = '.\runtime\AutoHotkey64.exe'
 & $ahk /ErrorStdOut /Validate .\CapsLayer.ahk | Out-Host
+& $ahk /ErrorStdOut /Validate .\CapsLayer-Panel.ahk | Out-Host
 & $ahk /ErrorStdOut .\tests\Check.ahk | Out-Host
 & $ahk /ErrorStdOut .\tests\Interface.ahk | Out-Host
 ```
 
-The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. The panel tests check both color palettes in a hidden window and use a temporary folder for sign-in shortcuts. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
+The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. The panel tests check both color palettes, external guides, and malformed inputs in hidden windows and use a temporary folder for sign-in shortcuts. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
 
 ## Credits and license
 
