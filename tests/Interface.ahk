@@ -19,23 +19,21 @@ RunChecks(folder) {
     engine := LayerEngine(BuildLayout())
     ; Keep this script free of registered hotkeys and use a private Startup folder.
     login := LoginShortcut(root, folder)
-    ui := ShortcutPanel(engine, root, login, folder "\settings")
+    ui := ShortcutPanel(engine, root, login)
     ui.InstallTray()
     ui.Build()
     ui.win.Show("Hide w602 h500")
     Check(ui.list.GetCount() = 68 && ui.list.GetText(1, 1) = "CapsLock + H", "Initial rows")
-    Check(ui.theme.Value = 1 && !DirExist(ui.settings), "Follow Windows by default")
-    for index, base in Map(2, "EFF1F5", 3, "303446", 4, "24273A", 5, "1E1E2E") {
-        ui.theme.Choose(index)
-        ui.ChangeTheme()
-        Check(ui.win.BackColor = base && PanelTheme.Read(ui.settings) = index, "Theme " index)
-    }
-    IniWrite("missing", ui.settings "\panel.ini", "Appearance", "Theme")
-    Check(PanelTheme.Read(ui.settings) = 1, "Unknown themes fall back to Windows")
-    ui.theme.Choose(1)
-    ui.ChangeTheme()
+    light := RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1)
+    expectedBase := light ? "EFF1F5" : "1E1E2E"
+    Check(ui.win.BackColor = expectedBase, "Follow Windows at startup")
+    PanelTheme.Apply(ui, false)
+    Check(ui.win.BackColor = "EFF1F5", "Latte in light mode")
+    PanelTheme.Apply(ui, true)
+    Check(ui.win.BackColor = "1E1E2E", "Mocha in dark mode")
+    PanelTheme.Apply(ui, !!light) ; Simulate the opposite mode without changing Windows.
     ui.SystemThemeChanged(0, 0, 0x1A, ui.win.Hwnd)
-    Check(PanelTheme.Read(ui.settings) = 1 && (ui.win.BackColor = "EFF1F5" || ui.win.BackColor = "1E1E2E"), "System theme")
+    Check(ui.win.BackColor = expectedBase, "Refresh colors after WM_SETTINGCHANGE")
     seen := Map()
     for row in ui.rows {
         Check(!seen.Has(row.chord) && !InStr(row.chord, "vk"), "Bad shortcut " row.chord)

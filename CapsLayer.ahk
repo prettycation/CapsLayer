@@ -10,7 +10,7 @@
 #Include src\Interface.ahk
 
 engine := LayerEngine(BuildLayout())
-panel := ShortcutPanel(engine, A_ScriptDir, LoginShortcut(A_ScriptDir, A_Startup), A_ScriptDir "\settings")
+panel := ShortcutPanel(engine, A_ScriptDir, LoginShortcut(A_ScriptDir, A_Startup))
 panel.InstallTray()
 engine.Register()
 if !A_Args.Length || A_Args[1] != "--tray"

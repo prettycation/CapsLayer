@@ -17,11 +17,11 @@ With [margin](https://github.com/prettycation/margin) added to Scoop, run `scoop
 ## Shortcut panel and tray
 
 - Search by key, combination, or action in Chinese or English. Use the layer filter to narrow the list. The panel reads the same bindings as the hotkey engine.
-- In **主题**, choose a [Catppuccin](https://catppuccin.com/palette/) palette. **跟随系统** follows Windows app mode with Latte in light mode and Mocha in dark mode. You can also select Latte, Frappé, Macchiato, or Mocha directly. The choice is saved in `settings\panel.ini`.
+- The panel follows the Windows app theme automatically, using [Catppuccin](https://catppuccin.com/palette/) Latte in light mode and Mocha in dark mode.
 - Close the panel or press Escape to hide it. Click the tray icon to pause or resume. Right-click for **查看快捷键** (open the panel), **登录时启动** (start at sign-in), the program folder, reload, or **退出** (quit). Run `CapsLayer.cmd --tray` to start with the panel hidden.
 - Sign-in launch is off by default. Enabling it creates `CapsLayer.lnk` in your Startup folder. Scoop installations use the stable launcher in `shims`. Before moving or removing a portable copy, turn off **登录时启动**. If you previously created a shortcut yourself, check `shell:startup` for older entries. CapsLayer leaves unrelated shortcuts alone.
 
-Exit CapsLayer before replacing files or uninstalling. To keep your theme when updating a portable copy, keep the `settings` folder.
+Exit CapsLayer before replacing files or uninstalling.
 
 ## Keymap
 
@@ -91,7 +91,7 @@ $ahk = '.\runtime\AutoHotkey64.exe'
 & $ahk /ErrorStdOut .\tests\Interface.ahk | Out-Host
 ```
 
-The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. The panel tests use a hidden window and temporary folders for theme settings and sign-in shortcuts. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
+The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. The panel tests check both color palettes in a hidden window and use a temporary folder for sign-in shortcuts. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
 
 ## Credits and license
 

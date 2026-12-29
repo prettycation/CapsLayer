@@ -1,8 +1,7 @@
 class ShortcutPanel {
     static layers := ["*", "", "s", "d", "r", "f"]
 
-    __New(engine, root, login, settings) {
-        this.settings := settings
+    __New(engine, root, login) {
         this.engine := engine
         this.root := root
         this.login := login
@@ -46,32 +45,18 @@ class ShortcutPanel {
         this.list.ModifyCol(1, 211)
         this.list.ModifyCol(2, 321)
         this.count := win.AddText("x20 y463 w237 h26")
-        this.themeLabel := win.AddText("x261 y465 w40 h25", "主题")
-        this.theme := win.AddDropDownList("x302 y461 w132", PanelTheme.names)
-        this.theme.Choose(PanelTheme.Read(this.settings))
-        this.theme.OnEvent("Change", ObjBindMethod(this, "ChangeTheme"))
         this.startup := win.AddCheckBox("x464 y460 w118 h26 -Theme", "登录时启动")
         this.startup.OnEvent("Click", ObjBindMethod(this, "ToggleLogin"))
         win.OnEvent("Escape", (*) => win.Hide())
         win.OnEvent("Close", (*) => win.Hide())
-        PanelTheme.Apply(this)
+        PanelTheme.Apply(this, PanelTheme.IsDark())
         OnMessage(0x1A, ObjBindMethod(this, "SystemThemeChanged")) ; WM_SETTINGCHANGE
         this.Filter()
     }
 
-    ChangeTheme(*) {
-        PanelTheme.Apply(this)
-        try {
-            DirCreate(this.settings)
-            IniWrite(PanelTheme.ids[this.theme.Value], this.settings "\panel.ini", "Appearance", "Theme")
-        } catch as err {
-            MsgBox("主题已切换，但无法保存。请检查文件夹写入权限。" Chr(10) err.Message, "CapsLayer", "Icon!")
-        }
-    }
-
     SystemThemeChanged(wParam, lParam, msg, hwnd) {
-        if hwnd = this.win.Hwnd && this.theme.Value = 1
-            PanelTheme.Apply(this)
+        if hwnd = this.win.Hwnd
+            PanelTheme.Apply(this, PanelTheme.IsDark())
     }
 
     Show(*) {
