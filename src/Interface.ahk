@@ -64,7 +64,7 @@ class ShortcutPanel {
         this.list.ModifyCol(2, width - keyWidth - 30)
         this.count := win.AddText("x20 y463 w310 h26")
         if guide {
-            this.footer := win.AddText("x340 y463 w500 h26 Right", "只读参考    ·    Esc 关闭")
+            this.footer := win.AddText("x340 y463 w500 h26 Right", "Esc 关闭")
         } else {
             this.startup := win.AddCheckBox("x464 y460 w118 h26 -Theme", "登录时启动")
             this.startup.OnEvent("Click", ObjBindMethod(this, "ToggleLogin"))
