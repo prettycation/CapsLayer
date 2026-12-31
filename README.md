@@ -1,6 +1,6 @@
 # CapsLayer
 
-我的 Windows 快捷键合集 | My personal collection of Windows keyboard shortcuts
+My personal collection of Windows keyboard shortcuts
 
 I use **CapsLock** as a modifier to move the cursor, edit text, type symbols, and enter numbers. For example, holding **CapsLock** turns **H**, **J**, **K**, and **L** into arrow keys. This leaves **Space** free for typing and chorded input in tools such as SharpInput.
 
@@ -10,18 +10,25 @@ CapsLayer includes [AutoHotkey v2](runtime/README.md) for 32-bit and 64-bit Wind
 
 1. Exit other tools that handle the same shortcuts, including SpaceKey or a separate Alt menu script.
 2. [Download the repository ZIP](https://github.com/prettycation/CapsLayer/archive/refs/heads/main.zip), extract the whole folder, and double-click `CapsLayer.cmd`. The launcher uses the copy of AutoHotkey in `runtime`.
-3. In the shortcut panel, search for `圆括号` or `parentheses`. In a text editor, hold `CapsLock` and `S`, then tap `K` to insert `()` with the cursor between the parentheses.
+3. In the shortcut panel, search for `parentheses`. In a text editor, hold `CapsLock` and `S`, then tap `K` to insert `()` with the cursor between the parentheses.
 
 With [margin](https://github.com/prettycation/margin) added to Scoop, run `scoop install margin/prettycation.CapsLayer` and then `capslayer`. If you have an older version, exit it from the tray before updating.
 
 ## Shortcut panel and tray
 
 - Search by key, combination, or action in Chinese or English. Use the layer filter to narrow the list. The panel reads the same bindings as the hotkey engine.
-- The panel follows the Windows app theme automatically, using [Catppuccin](https://catppuccin.com/palette/) Latte in light mode and Mocha in dark mode.
-- Close the panel or press Escape to hide it. Click the tray icon to pause or resume. Right-click for **查看快捷键** (open the panel), **登录时启动** (start at sign-in), the program folder, reload, or **退出** (quit). Run `CapsLayer.cmd --tray` to start with the panel hidden.
-- Sign-in launch is off by default. Enabling it creates `CapsLayer.lnk` in your Startup folder. Scoop installations use the stable launcher in `shims`. Before moving or removing a portable copy, turn off **登录时启动**. If you previously created a shortcut yourself, check `shell:startup` for older entries. CapsLayer leaves unrelated shortcuts alone.
+- Close the panel or press Escape to hide it. Click the tray icon to pause or resume. Right-click to reopen the panel, toggle launch at sign-in, open the program folder, reload, or quit. Run `CapsLayer.cmd --tray` to start with the panel hidden.
+- Launch at sign-in is off by default. Enabling it creates `CapsLayer.lnk` in your Startup folder. Scoop installations use the stable launcher in `shims`. Turn off launch at sign-in before moving or removing a portable copy. If you previously created a shortcut yourself, check `shell:startup` for older entries. CapsLayer leaves unrelated shortcuts alone.
 
 Exit CapsLayer before replacing files or uninstalling.
+
+### Appearance
+
+The shortcut panel and external guides follow the Windows app theme. Both use Glazelia-inspired colors, rounded cards with soft shadows, and keycaps that highlight the last key in each combination. Long combinations stay in plain text when the keycaps would take too much space.
+
+The layer menu keeps the same colors when expanded. With the menu open, use the arrow keys to move between layers and press Enter to select one.
+
+CapsLayer includes light and dark palettes. If you use Glazelia, it can also read matching colors from `%YASB_CONFIG_HOME%\themes\matugen.qml`. The default path is `%USERPROFILE%\.config\yasb\themes\matugen.qml`. CapsLayer checks the file when either window opens and every two seconds while it is visible. It reads only literal RGB values and never runs or changes the file.
 
 ## External shortcut guides
 
@@ -111,11 +118,12 @@ $ahk = '.\runtime\AutoHotkey64.exe'
 & $ahk /ErrorStdOut /Validate .\CapsLayer.ahk | Out-Host
 & $ahk /ErrorStdOut /Validate .\CapsLayer-Panel.ahk | Out-Host
 & $ahk /ErrorStdOut .\tests\Check.ahk | Out-Host
+& $ahk /ErrorStdOut .\tests\Palette.ahk | Out-Host
 & $ahk /ErrorStdOut .\tests\Interface.ahk | Out-Host
 ```
 
-The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. The panel tests check both color palettes, external guides, and malformed inputs in hidden windows and use a temporary folder for sign-in shortcuts. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
+The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. Palette tests cover light and dark modes, color changes, and invalid files. In both the main panel and external guide, the UI tests sample the rendered shadows, keycaps, and menu colors in each mode. They also use Down and Enter to select a layer and verify the filtered results. Sign-in tests use a temporary folder. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
 
 ## Credits and license
 
-[SpaceKey](https://github.com/abgox/SpaceKey/tree/7a0a50a03eb40e731cd5eccc7a96aaf0ad10a833) inspired the layout and several actions. The panel uses colors from [Catppuccin](https://github.com/catppuccin/palette). CapsLayer's scripts and icons are distributed under the [MIT License](LICENSE). The [bundled AutoHotkey interpreter](runtime/README.md) has its own license.
+[SpaceKey](https://github.com/abgox/SpaceKey/tree/7a0a50a03eb40e731cd5eccc7a96aaf0ad10a833) inspired the layout and several actions. [Glazelia](https://github.com/prettycation/glazelia) inspired the panel design and colors. CapsLayer's scripts and icons are distributed under the [MIT License](LICENSE). The [bundled AutoHotkey interpreter](runtime/README.md) has its own license.

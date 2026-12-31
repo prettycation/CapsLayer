@@ -34,44 +34,53 @@ class ShortcutPanel {
         win := Gui("-MaximizeBox" (guide ? " +AlwaysOnTop +ToolWindow" : ""),
             "CapsLayer · 快捷键" (guide ? " · " guide.source : ""))
         this.win := win
-        win.SetFont("s16 Bold", "Microsoft YaHei UI")
-        this.title := win.AddText("x20 y14 w" (guide ? width : 260) " h36 +0x80", "CapsLayer")
-        win.SetFont("s10 Norm")
+        win.SetFont("s17 Bold", guide ? "Microsoft YaHei UI" : "Rubik")
+        this.title := win.AddText("x20 y11 w" (guide ? width : 178) " h36 +0x4280", "CapsLayer")
+        win.SetFont("s10 Norm", "Microsoft YaHei UI")
         if !guide {
-            this.state := win.AddText("x305 y24 w148 h24 Right")
-            this.pauseButton := win.AddButton("x466 y16 w116 h34", "暂停快捷键")
+            this.state := win.AddText("x" (width - 193) " y16 w78 h26 Center +0x200")
+            this.pauseButton := win.AddButton("x" (width - 110) " y6 w136 h48", "暂停快捷键")
             this.pauseButton.OnEvent("Click", ObjBindMethod(this, "TogglePause"))
         }
-        this.hint := win.AddText("x20 y55 w" width " h25")
-        this.searchLabel := win.AddText("x20 y91 w40 h24", "搜索")
-        this.query := win.AddEdit("x64 y88 w" (width - 255) " h26 -Multi")
+        this.hint := win.AddText("x20 y50 w" (guide ? width : width - 112) " h22 +0x4280")
+        this.searchLabel := win.AddText("x20 y82 w" (width - 211) " h36 +0x4000200", "搜索")
+        this.query := win.AddEdit("x76 y90 w" (width - 283) " h21 -Multi -Border -E0x200")
+        this.searchLabel.OnEvent("Click", (*) => this.query.Focus())
+        this.query.OnEvent("Focus", (*) => this.searchLabel.Redraw())
+        this.query.OnEvent("LoseFocus", (*) => this.searchLabel.Redraw())
         layers := ["所有分层", "主层", "S  ·  符号", "D  ·  数字键盘", "R  ·  单词编辑", "F  ·  导航与窗口"]
         if guide {
             layers[1] := "CapsLayer · 所有分层"
             layers.InsertAt(1, guide.source)
         }
-        this.layer := win.AddDropDownList("x" (width - 181) " y88 w201 Choose1", layers)
+        ; Keep a native combo box (keyboard navigation, focus and accessibility).
+        ; CBS_OWNERDRAWFIXED | CBS_HASSTRINGS lets us paint its separate list.
+        this.layer := win.AddDropDownList("x" (width - 181) " y82 w201 h300 +0x210 Choose1", layers)
+        this.layer.labels := layers
         this.query.OnEvent("Change", ObjBindMethod(this, "Filter"))
         this.layer.OnEvent("Change", ObjBindMethod(this, "Filter"))
         keyWidth := guide ? 246 : 211
-        this.keysHeader := win.AddText("x20 y134 w" keyWidth " h27 +0x200", "  组合键")
-        this.actionsHeader := win.AddText("x" (20 + keyWidth) " y134 w" (width - keyWidth) " h27 +0x200", "  操作")
+        ; The card includes an outer margin for the shadow.
+        this.card := win.AddText("x10 y122 w" (width + 20) " h336 +0x4000000")
+        this.keysHeader := win.AddText("x36 y134 w" keyWidth " h28 +0x200", "组合键")
+        this.actionsHeader := win.AddText("x" (36 + keyWidth) " y134 w" (width - keyWidth - 52) " h28 +0x200", "操作")
         if guide
-            this.contextHeader := win.AddText("x602 y134 w238 h27 +0x280", "  " guide.context)
-        this.list := win.AddListView("x20 y161 w" width " h282 -Multi -Hdr -E0x200",
+            this.contextHeader := win.AddText("x618 y134 w202 h28 +0x4280", guide.context)
+        this.list := win.AddListView("x30 y164 w" (width - 20) " h272 -Multi -Hdr -E0x200 +LV0x10000",
             guide ? ["组合键", "操作", guide.context] : ["组合键", "操作"])
         this.list.ModifyCol(1, keyWidth)
-        this.list.ModifyCol(2, width - keyWidth - 30)
-        this.count := win.AddText("x20 y463 w310 h26")
+        this.list.ModifyCol(2, width - keyWidth - 50)
+        this.count := win.AddText("x20 y458 w310 h28 +0x200")
         if guide {
-            this.footer := win.AddText("x340 y463 w500 h26 Right", "Esc 关闭")
+            this.footer := win.AddText("x340 y458 w500 h28 Right +0x200", "Esc 关闭")
         } else {
-            this.startup := win.AddCheckBox("x464 y460 w118 h26 -Theme", "登录时启动")
+            this.startup := win.AddCheckBox("x450 y458 w132 h28", "登录时启动")
             this.startup.OnEvent("Click", ObjBindMethod(this, "ToggleLogin"))
         }
         win.OnEvent("Escape", ObjBindMethod(this, "Close"))
         win.OnEvent("Close", ObjBindMethod(this, "Close"))
-        PanelTheme.Apply(this, PanelTheme.IsDark())
+        PanelTheme.Setup(this)
+        this.pollTheme := ObjBindMethod(this, "CheckPalette")
         OnMessage(0x1A, ObjBindMethod(this, "SystemThemeChanged")) ; WM_SETTINGCHANGE
         this.Filter()
     }
@@ -81,18 +90,26 @@ class ShortcutPanel {
             PanelTheme.Apply(this, PanelTheme.IsDark())
     }
 
+    CheckPalette() {
+        PanelTheme.Apply(this, PanelTheme.IsDark(), true)
+    }
+
     Show(*) {
         if !this.HasOwnProp("win")
             this.Build()
+        else
+            PanelTheme.Apply(this, PanelTheme.IsDark())
         if !this.guide
             this.Refresh()
         this.win.Show(this.guide ? "w860 h500" : "w602 h500")
         this.query.Focus()
+        SetTimer(this.pollTheme, 2000)
     }
 
     Close(*) {
         if this.guide
             ExitApp()
+        SetTimer(this.pollTheme, 0)
         this.win.Hide()
     }
 
@@ -104,13 +121,13 @@ class ShortcutPanel {
         if this.guide {
             context := external && this.guide.context != ""
             this.title.Text := external ? this.guide.source : "CapsLayer"
-            this.actionsHeader.Move(, , context ? 336 : 574)
+            this.actionsHeader.Move(, , context ? 336 : 538)
             this.contextHeader.Visible := context
-            this.list.ModifyCol(2, context ? 336 : 544)
-            this.list.ModifyCol(3, context ? 208 : 0)
+            this.list.ModifyCol(2, context ? 336 : 524)
+            this.list.ModifyCol(3, context ? 188 : 0)
         }
-        this.hint.Text := external ? "搜索按键、操作或说明。右侧菜单可切换到 CapsLayer 分层。"
-            : "按住 CapsLock，再按组合键。可搜索按键或操作，如 K、Ctrl+Left、置顶。"
+        this.hint.Text := external ? "搜索按键、操作或说明，或切换到 CapsLayer 分层。"
+            : "按住 CapsLock，再按组合键。试试搜索 K、Ctrl+Left 或置顶。"
         if !external {
             layer := ShortcutPanel.layers[index]
             singleKey := RegExMatch(query, "i)^[a-z0-9]$")
@@ -168,7 +185,6 @@ class ShortcutPanel {
         else
             A_TrayMenu.Uncheck("登录时启动")
         if this.HasOwnProp("win") {
-            this.state.SetFont("c" (paused ? this.colors.paused : this.colors.active))
             this.state.Text := state
             this.pauseButton.Text := button
             this.startup.Value := enabled
