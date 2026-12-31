@@ -34,44 +34,70 @@ class ShortcutPanel {
         win := Gui("-MaximizeBox" (guide ? " +AlwaysOnTop +ToolWindow" : ""),
             "CapsLayer · 快捷键" (guide ? " · " guide.source : ""))
         this.win := win
-        win.SetFont("s16 Bold", "Microsoft YaHei UI")
-        this.title := win.AddText("x20 y14 w" (guide ? width : 260) " h36 +0x80", "CapsLayer")
-        win.SetFont("s10 Norm")
+        win.MarginX := win.MarginY := 0
+        win.SetFont("s16", "Segoe MDL2 Assets")
+        this.keyboard := win.AddText("x20 y12 w26 h36 +0x201", Chr(0xE765))
+        win.SetFont("s15 Norm", guide ? "Microsoft YaHei UI" : "Segoe UI Semibold")
+        this.title := win.AddText("x55 y11 w" (guide ? width - 35 : 240) " h36 +0x4280", "CapsLayer")
+        win.SetFont("s10 Norm", "Microsoft YaHei UI")
         if !guide {
-            this.state := win.AddText("x305 y24 w148 h24 Right")
-            this.pauseButton := win.AddButton("x466 y16 w116 h34", "暂停快捷键")
+            this.state := win.AddText("x" (width - 176) " y14 w76 h30 Center +0x200")
+            this.pauseButton := win.AddButton("x" (width - 94) " y8 w120 h44", "暂停快捷键")
             this.pauseButton.OnEvent("Click", ObjBindMethod(this, "TogglePause"))
         }
-        this.hint := win.AddText("x20 y55 w" width " h25")
-        this.searchLabel := win.AddText("x20 y91 w40 h24", "搜索")
-        this.query := win.AddEdit("x64 y88 w" (width - 255) " h26 -Multi")
+        ; The toolbar and results share a single raised surface.
+        this.card := win.AddText("x10 y50 w" (width + 20) " h412 +0x4000000")
+        filterWidth := guide ? 224 : 162
+        filterX := width + 8 - filterWidth
+        win.SetFont("s12", "Segoe MDL2 Assets")
+        this.searchLabel := win.AddText("x30 y68 w" (filterX - 38) " h36 +0x4000200", "搜索")
+        win.SetFont("s10", "Microsoft YaHei UI")
+        this.query := win.AddEdit("x66 y76 w" (filterX - 112) " h22 -Multi -Border -E0x200")
+        win.SetFont("s9", "Segoe MDL2 Assets")
+        this.clear := win.AddButton("x" (filterX - 42) " y73 w26 h26 Hidden", "清空搜索")
+        win.SetFont("s10", "Microsoft YaHei UI")
+        this.clear.OnEvent("Click", ObjBindMethod(this, "ClearSearch"))
+        this.searchLabel.OnEvent("Click", (*) => this.query.Focus())
+        this.query.OnEvent("Focus", (*) => this.searchLabel.Redraw())
+        this.query.OnEvent("LoseFocus", (*) => this.searchLabel.Redraw())
         layers := ["所有分层", "主层", "S  ·  符号", "D  ·  数字键盘", "R  ·  单词编辑", "F  ·  导航与窗口"]
         if guide {
             layers[1] := "CapsLayer · 所有分层"
             layers.InsertAt(1, guide.source)
         }
-        this.layer := win.AddDropDownList("x" (width - 181) " y88 w201 Choose1", layers)
+        ; Keep a native combo box (keyboard navigation, focus and accessibility).
+        ; CBS_OWNERDRAWFIXED | CBS_HASSTRINGS lets us paint its separate list.
+        this.layer := win.AddDropDownList("x" filterX " y68 w" filterWidth " h300 +0x210 Choose1", layers)
+        this.layer.labels := layers
         this.query.OnEvent("Change", ObjBindMethod(this, "Filter"))
         this.layer.OnEvent("Change", ObjBindMethod(this, "Filter"))
-        keyWidth := guide ? 246 : 211
-        this.keysHeader := win.AddText("x20 y134 w" keyWidth " h27 +0x200", "  组合键")
-        this.actionsHeader := win.AddText("x" (20 + keyWidth) " y134 w" (width - keyWidth) " h27 +0x200", "  操作")
+        ; Reserve a fixed scrollbar gutter so filtering never moves the keys.
+        keyWidth := guide ? 248 : 200
+        this.detailWidth := width - keyWidth - 40
+        win.SetFont("s9")
+        this.actionsHeader := win.AddText("x40 y119 w150 h26 +0x200", "操作")
+        this.keysHeader := win.AddText("x" (width - 170) " y119 w150 h26 Right +0x200", "组合键")
         if guide
-            this.contextHeader := win.AddText("x602 y134 w238 h27 +0x280", "  " guide.context)
-        this.list := win.AddListView("x20 y161 w" width " h282 -Multi -Hdr -E0x200",
-            guide ? ["组合键", "操作", guide.context] : ["组合键", "操作"])
-        this.list.ModifyCol(1, keyWidth)
-        this.list.ModifyCol(2, width - keyWidth - 30)
-        this.count := win.AddText("x20 y463 w310 h26")
+            this.contextHeader := win.AddText("x362 y119 w190 h26 +0x4280", guide.context)
+        win.SetFont("s10")
+        this.list := win.AddListView("x30 y146 w" (width - 20) " h288 -Multi -Hdr -Grid -E0x200 +LV0x10000",
+            guide ? ["操作", guide.context, "组合键"] : ["操作", "组合键"])
+        this.list.ModifyCol(1, this.detailWidth)
+        this.list.ModifyCol(guide ? 3 : 2, keyWidth " Right")
+        this.empty := win.AddText("x40 y254 w" (width - 40) " h32 Hidden Center +0x200", "没有匹配的快捷键")
+        win.SetFont("s9")
+        this.suggestion := win.AddText("x40 y286 w" (width - 40) " h26 Hidden Center +0x200")
+        this.count := win.AddText("x22 y459 w310 h28 +0x200")
         if guide {
-            this.footer := win.AddText("x340 y463 w500 h26 Right", "Esc 关闭")
+            this.footer := win.AddText("x338 y459 w500 h28 Right +0x200", "Esc 关闭")
         } else {
-            this.startup := win.AddCheckBox("x464 y460 w118 h26 -Theme", "登录时启动")
+            this.startup := win.AddCheckBox("x468 y459 w112 h28", "登录时启动")
             this.startup.OnEvent("Click", ObjBindMethod(this, "ToggleLogin"))
         }
         win.OnEvent("Escape", ObjBindMethod(this, "Close"))
         win.OnEvent("Close", ObjBindMethod(this, "Close"))
-        PanelTheme.Apply(this, PanelTheme.IsDark())
+        PanelTheme.Setup(this)
+        this.pollTheme := ObjBindMethod(this, "CheckPalette")
         OnMessage(0x1A, ObjBindMethod(this, "SystemThemeChanged")) ; WM_SETTINGCHANGE
         this.Filter()
     }
@@ -81,19 +107,33 @@ class ShortcutPanel {
             PanelTheme.Apply(this, PanelTheme.IsDark())
     }
 
+    CheckPalette() {
+        PanelTheme.Apply(this, PanelTheme.IsDark(), true)
+    }
+
     Show(*) {
         if !this.HasOwnProp("win")
             this.Build()
+        else
+            PanelTheme.Apply(this, PanelTheme.IsDark())
         if !this.guide
             this.Refresh()
         this.win.Show(this.guide ? "w860 h500" : "w602 h500")
         this.query.Focus()
+        SetTimer(this.pollTheme, 2000)
     }
 
     Close(*) {
         if this.guide
             ExitApp()
+        SetTimer(this.pollTheme, 0)
         this.win.Hide()
+    }
+
+    ClearSearch(*) {
+        this.query.Value := ""
+        this.query.Focus()
+        this.Filter()
     }
 
     Filter(*) {
@@ -101,16 +141,12 @@ class ShortcutPanel {
         external := index = 0
         rows := external ? this.guide.rows : this.rows
         query := Trim(this.query.Value)
-        if this.guide {
-            context := external && this.guide.context != ""
+        context := external && this.guide.context != ""
+        if this.guide
             this.title.Text := external ? this.guide.source : "CapsLayer"
-            this.actionsHeader.Move(, , context ? 336 : 574)
-            this.contextHeader.Visible := context
-            this.list.ModifyCol(2, context ? 336 : 544)
-            this.list.ModifyCol(3, context ? 208 : 0)
-        }
-        this.hint.Text := external ? "搜索按键、操作或说明。右侧菜单可切换到 CapsLayer 分层。"
-            : "按住 CapsLock，再按组合键。可搜索按键或操作，如 K、Ctrl+Left、置顶。"
+        this.query.hint := context ? "搜索操作、组合键或说明" : "搜索操作或组合键"
+        this.query.Redraw()
+        this.clear.Visible := this.query.Value != ""
         if !external {
             layer := ShortcutPanel.layers[index]
             singleKey := RegExMatch(query, "i)^[a-z0-9]$")
@@ -118,11 +154,15 @@ class ShortcutPanel {
                 query := "加号"
         }
         this.list.Opt("-Redraw")
+        if this.guide {
+            this.list.ModifyCol(1, context ? 322 : this.detailWidth)
+            this.list.ModifyCol(2, context ? this.detailWidth - 322 : 0)
+        }
         this.list.Delete()
         for row in rows {
             if external {
                 if query = "" || InStr(row.search, query) || InStr(row.compact, StrReplace(query, " "))
-                    this.list.Add(, row.chord, row.action, row.context)
+                    this.list.Add(, row.action, row.context, row.chord)
                 continue
             }
             if layer != "*" && layer != row.layer
@@ -133,11 +173,21 @@ class ShortcutPanel {
                     continue
             } else if query != "" && !InStr(row.search, query)
                 continue
-            this.list.Add(, row.chord, row.action)
+            if this.guide
+                this.list.Add(, row.action, "", row.chord)
+            else
+                this.list.Add(, row.action, row.chord)
         }
-        this.list.Opt("+Redraw")
         n := this.list.GetCount()
-        this.count.Text := n ? "显示 " n " / " rows.Length " 个快捷键" : "未找到匹配的快捷键。"
+        PanelControls.FitRows(this.list, n)
+        this.list.Opt("+Redraw")
+        this.count.Text := n = rows.Length ? "共 " n " 个快捷键" : n " / " rows.Length " 个快捷键"
+        this.list.Visible := this.actionsHeader.Visible := this.keysHeader.Visible := n > 0
+        if this.guide
+            this.contextHeader.Visible := context && n
+        if !n
+            this.suggestion.Text := index > 1 ? "试试其他分层，或清空搜索。" : "换个关键词，或清空搜索。"
+        this.empty.Visible := this.suggestion.Visible := !n
     }
 
     TogglePause(*) {
@@ -168,7 +218,6 @@ class ShortcutPanel {
         else
             A_TrayMenu.Uncheck("登录时启动")
         if this.HasOwnProp("win") {
-            this.state.SetFont("c" (paused ? this.colors.paused : this.colors.active))
             this.state.Text := state
             this.pauseButton.Text := button
             this.startup.Value := enabled
