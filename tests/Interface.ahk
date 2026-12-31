@@ -40,10 +40,8 @@ CheckRendering(hwnd, label, inspect) {
         Check(bitmap, label " memory bitmap")
         old := DllCall("SelectObject", "ptr", dc, "ptr", bitmap, "ptr")
         Check(old, label " SelectObject")
-        if DllCall("IsWindowVisible", "ptr", hwnd)
-            Check(DllCall("PrintWindow", "ptr", hwnd, "ptr", dc, "uint", 3), label " PrintWindow")
-        else
-            SendMessage(0x318, dc, 0xC, hwnd) ; WM_PRINTCLIENT for hidden controls
+        ; Ask the control to draw synchronously, bypassing popup animations.
+        SendMessage(0x318, dc, 0xC, hwnd) ; WM_PRINTCLIENT
         DllCall("GdiFlush")
         inspect(dc, w, h)
     } finally {
@@ -59,6 +57,14 @@ ReadColor(dc, x, y) {
     pixel := DllCall("GetPixel", "ptr", dc, "int", x, "int", y, "uint")
     Check(pixel != 0xFFFFFFFF, "GetPixel")
     return Format("{:02X}{:02X}{:02X}", pixel & 255, (pixel >> 8) & 255, pixel >> 16)
+}
+
+CheckPopup(ui, selected, label) {
+    ; The popup list and the closed field have separate selection state.
+    Check(SendMessage(0x157, 0, 0, ui.layer), label " popup open")
+    Check(ui.layer.Value = selected, label " combo selection")
+    Check(SendMessage(0x188, 0, 0, ui.popup) = selected - 1, label " LB_GETCURSEL")
+    CheckRendering(ui.popup, label, CheckPopupColors.Bind(ui, selected, label))
 }
 
 CheckPopupColors(ui, selected, label, dc, w, h) {
@@ -80,10 +86,53 @@ CheckCard(ui, label, dc, w, h) {
     Check(ReadColor(dc, w // 2, h - 1) = ui.colors.background, label " shadow falloff")
 }
 
+CheckRows(ui) {
+    visible := Min(9, ui.list.GetCount())
+    Check(SendMessage(0x1028, 0, 0, ui.list) = visible, "Whole rows per page")
+    row := Buffer(16, 0), client := Buffer(16)
+    Check(SendMessage(0x100E, visible - 1, row, ui.list), "Last visible row bounds")
+    Check(DllCall("GetClientRect", "ptr", ui.list.Hwnd, "ptr", client), "List bounds")
+    Check(NumGet(row, 12, "int") = NumGet(client, 12, "int"), "No partial rows or empty grid")
+}
+
 CheckKeys(ui, label, dc, w, h) {
-    ; Sample the left padding of the first keycap, away from the glyph.
-    rgb := ReadColor(dc, PanelControls.Px(8), PanelControls.Px(15))
-    Check(rgb = ui.colors.control, label " keycap expected #" ui.colors.control ", got #" rgb)
+    ; The final column's native bounds exclude the scrollbar gutter.
+    rect := Buffer(16, 0)
+    NumPut("int", ui.guide ? 2 : 1, rect, 4)
+    Check(SendMessage(0x1038, 0, rect.Ptr, ui.list), label " LVM_GETSUBITEMRECT")
+    right := NumGet(rect, 8, "int") - PanelControls.Px(10)
+    y := (NumGet(rect, 4, "int") + NumGet(rect, 12, "int")) // 2
+    ; The first row ends in H, ] or F. Sample both margins away from the glyph.
+    tint := ReadColor(dc, right - PanelControls.Px(4), y)
+    Check(tint != ui.colors.card && tint != ui.colors.control && tint != ui.colors.accent
+        && ReadColor(dc, right - PanelControls.Px(22), y) = tint, label " tinted last key")
+    margin := ReadColor(dc, right + PanelControls.Px(2), y)
+    selected := ui.list.GetNext() = 1
+    Check((margin != ui.colors.card) = selected && tint != margin, label " key right margin")
+}
+
+Shown(ctrl) {
+    ; Check WS_VISIBLE independently of the hidden parent window.
+    return !!(DllCall("GetWindowLongW", "ptr", ctrl.Hwnd, "int", -16, "uint") & 0x10000000)
+}
+
+CheckClearSearch(ui, query, expected) {
+    layer := ui.layer.Value
+    ui.query.Value := query
+    ui.Filter()
+    Check(!ui.list.GetCount() && !Shown(ui.list) && !Shown(ui.actionsHeader) && !Shown(ui.keysHeader),
+        "Hide the results and headers on an empty search")
+    Check(Shown(ui.clear) && Shown(ui.empty) && Shown(ui.suggestion) && ui.suggestion.Text != "",
+        "Show empty state and clear button")
+    if ui.guide
+        Check(!Shown(ui.contextHeader), "Hide the notes header")
+    ui.ClearSearch()
+    Check(ui.query.Value = "" && !Shown(ui.clear) && !Shown(ui.empty) && !Shown(ui.suggestion),
+        "Dismiss empty state after clearing")
+    Check(ui.layer.Value = layer && ui.list.GetCount() = expected && Shown(ui.list)
+        && Shown(ui.actionsHeader) && Shown(ui.keysHeader), "Restore results in the same layer")
+    if ui.guide
+        Check(Shown(ui.contextHeader), "Restore the notes header")
 }
 
 CheckDropdown(ui) {
@@ -91,19 +140,21 @@ CheckDropdown(ui) {
         label := (ui.guide ? "Guide" : "Panel") (dark ? " dark" : " light")
         PanelTheme.Apply(ui, dark)
         CheckTheme(ui, dark)
+        CheckRows(ui)
         CheckRendering(ui.card.Hwnd, label, CheckCard.Bind(ui, label))
         CheckRendering(ui.list.Hwnd, label, CheckKeys.Bind(ui, label))
+        ui.list.Modify(1, "Select")
+        CheckRendering(ui.list.Hwnd, label, CheckKeys.Bind(ui, label " selected"))
+        ui.list.Modify(1, "-Select")
         try {
             SendMessage(0x14F, 1, 0, ui.layer) ; CB_SHOWDROPDOWN
             Sleep(70)
-            Check(SendMessage(0x157, 0, 0, ui.layer), label " popup open")
-            CheckRendering(ui.popup, label, CheckPopupColors.Bind(ui, 1, label))
+            CheckPopup(ui, 1, label)
             ; Send keys directly to this combo box, without desktop input.
             SendMessage(0x100, 0x28, 0, ui.layer) ; WM_KEYDOWN, VK_DOWN
             SendMessage(0x101, 0x28, 0, ui.layer)
             Sleep(30)
-            Check(ui.layer.Value = 2 && SendMessage(0x157, 0, 0, ui.layer), label " Down")
-            CheckRendering(ui.popup, label, CheckPopupColors.Bind(ui, 2, label))
+            CheckPopup(ui, 2, label " Down")
             SendMessage(0x100, 0x0D, 0, ui.layer) ; VK_RETURN
             Sleep(30)
             Check(ui.layer.Value = 2 && !SendMessage(0x157, 0, 0, ui.layer), label " Enter")
@@ -127,30 +178,40 @@ CheckGuide(folder) {
     ui.win.Show("Hide x-4000 y-3000 w860 h500")
     Check(ui.title.Text = "窗口管理器" && ui.list.GetCount() = 3, "External source")
     Check(!ui.HasOwnProp("startup") && !ui.HasOwnProp("pauseButton"), "No tray controls")
-    Check(ui.list.GetText(1, 3) = "下一页" && ui.list.GetText(2, 3) = "", "Optional notes")
-    Check(ui.list.GetText(3, 2) = "Run(test)", "Treat actions as text")
+    Check(ui.list.GetText(1, 2) = "下一页" && ui.list.GetText(2, 2) = "", "Optional notes")
+    Check(ui.list.GetText(3, 1) = "Run(test)", "Treat actions as text")
+    CheckClearSearch(ui, "no such shortcut", 3)
     for query in ["alt+]", "右侧", "下一页"] {
         ui.query.Value := query
         ui.Filter()
-        Check(ui.list.GetCount() = 1 && ui.list.GetText(1, 1) = "Alt + ]", "Guide search " query)
+        Check(ui.list.GetCount() = 1 && ui.list.GetText(1, 3) = "Alt + ]", "Guide search " query)
     }
     ui.query.Value := ""
     for index, expected in [68, 27, 19, 11, 4, 7] {
         ui.layer.Choose(index + 1)
         ui.Filter()
         Check(ui.list.GetCount() = expected && ui.title.Text = "CapsLayer", "Built-in layer " index)
+        Check(!Shown(ui.contextHeader) && !SendMessage(0x101D, 1, 0, ui.list)
+            && InStr(ui.list.GetText(1, 3), "CapsLock"), "Collapse notes for built-in layers")
     }
     ui.layer.Choose(1)
     ui.Filter()
-    Check(ui.list.GetCount() = 3 && ui.list.GetText(1, 3) = "下一页", "Restore external rows")
+    Check(ui.list.GetCount() = 3 && ui.list.GetText(1, 2) = "下一页"
+        && SendMessage(0x101D, 1, 0, ui.list) > 0 && Shown(ui.contextHeader), "Restore external rows and notes")
     CheckDropdown(ui)
     ui.win.Destroy()
 
-    FileAppend("Demo`nCtrl+F`tFind", path, "UTF-8-RAW")
+    longChord := "Ctrl + Shift + Alt + Win + F12 + WheelDown + Browser_Forward + NumpadEnter"
+    FileAppend("Demo`nCtrl+F`tFind`n" longChord "`tLong chord", path, "UTF-8-RAW")
     ui := ShortcutPanel.External(ReadShortcutGuide(path))
     ui.Build()
     ui.win.Show("Hide w860 h500")
-    Check(ui.guide.context = "" && ui.list.GetText(1, 2) = "Find", "Two columns")
+    Check(ui.guide.context = "" && !Shown(ui.contextHeader) && !SendMessage(0x101D, 1, 0, ui.list)
+        && ui.list.GetText(1, 1) = "Find" && ui.list.GetText(1, 3) = "Ctrl+F", "Two visible columns")
+    CheckRendering(ui.list.Hwnd, "Two columns", CheckKeys.Bind(ui, "Two columns"))
+    ui.query.Value := "NumpadEnter"
+    ui.Filter()
+    Check(ui.list.GetCount() = 1 && ui.list.GetText(1, 3) = longChord, "Preserve and search long chord text")
     ui.win.Destroy()
     FileDelete(path)
 
@@ -190,7 +251,9 @@ RunChecks(folder) {
     ui.InstallTray()
     ui.Build()
     ui.win.Show("Hide x-4000 y-3000 w602 h500")
-    Check(ui.list.GetCount() = 68 && ui.list.GetText(1, 1) = "CapsLock + H", "Initial rows")
+    Check(ui.list.GetCount() = 68 && ui.list.GetText(1, 1) = "向左移动 ←"
+        && ui.list.GetText(1, 2) = "CapsLock + H", "Initial rows")
+    CheckRows(ui)
     light := RegRead("HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1)
     CheckTheme(ui, !light)
     CheckDropdown(ui)
@@ -209,20 +272,24 @@ RunChecks(folder) {
         "numpad7", "CapsLock + D + U", "置顶", "CapsLock + F + P", "+", "CapsLock + S + I") {
         ui.query.Value := query
         ui.Filter()
-        Check(ui.list.GetCount() = 1 && ui.list.GetText(1, 1) = chord, "Search " query)
+        Check(ui.list.GetCount() = 1 && ui.list.GetText(1, 2) = chord, "Search " query)
     }
-    ui.query.Value := "k"
-    ui.Filter()
-    Check(ui.list.GetCount() = 4, "Single-key search should exclude the CapsLock prefix")
-    ui.query.Value := "置顶"
+    ui.ClearSearch()
+    SendMessage(0x102, Ord("k"), 1, ui.query) ; WM_CHAR sent directly to this edit.
+    Sleep(30)
+    Check(ui.query.Value = "k" && ui.list.GetCount() = 4 && Shown(ui.clear), "Single-key search")
+    CheckRows(ui)
+    SendMessage(0x102, 8, 1, ui.query) ; Backspace
+    Sleep(30)
+    Check(ui.query.Value = "" && ui.list.GetCount() = 68 && !Shown(ui.clear), "Backspace restores all rows")
+    CheckRows(ui)
     ui.layer.Choose(2)
-    ui.Filter()
-    Check(!ui.list.GetCount(), "Unmatched layer")
-    ui.query.Value := ""
+    CheckClearSearch(ui, "置顶", 27)
     for index, expected in [68, 27, 19, 11, 4, 7] {
         ui.layer.Choose(index)
         ui.Filter()
         Check(ui.list.GetCount() = expected, "Layer " index)
+        CheckRows(ui)
     }
     engine.layer := "s"
     ui.TogglePause()

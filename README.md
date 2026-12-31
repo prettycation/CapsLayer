@@ -16,7 +16,7 @@ With [margin](https://github.com/prettycation/margin) added to Scoop, run `scoop
 
 ## Shortcut panel and tray
 
-- Search by key, combination, or action in Chinese or English. Use the layer filter to narrow the list. The panel reads the same bindings as the hotkey engine.
+- Start typing to search by key, combination, or action in Chinese or English. Choose a layer to narrow the results. The count at the bottom updates as you type. Use the clear button to return to all shortcuts in the selected layer.
 - Close the panel or press Escape to hide it. Click the tray icon to pause or resume. Right-click to reopen the panel, toggle launch at sign-in, open the program folder, reload, or quit. Run `CapsLayer.cmd --tray` to start with the panel hidden.
 - Launch at sign-in is off by default. Enabling it creates `CapsLayer.lnk` in your Startup folder. Scoop installations use the stable launcher in `shims`. Turn off launch at sign-in before moving or removing a portable copy. If you previously created a shortcut yourself, check `shell:startup` for older entries. CapsLayer leaves unrelated shortcuts alone.
 
@@ -24,7 +24,7 @@ Exit CapsLayer before replacing files or uninstalling.
 
 ### Appearance
 
-The shortcut panel and external guides follow the Windows app theme. Both use Glazelia-inspired colors, rounded cards with soft shadows, and keycaps that highlight the last key in each combination. Long combinations stay in plain text when the keycaps would take too much space.
+The shortcut panel and external guides follow the Windows app theme. Search, the layer menu, and the results share a single rounded card with a soft shadow. Actions appear on the left, with optional notes in the middle of external guides. Right-aligned keycaps highlight the last key in each combination. Long combinations switch to plain text when the keycaps would take too much space.
 
 The layer menu keeps the same colors when expanded. With the menu open, use the arrow keys to move between layers and press Enter to select one.
 
@@ -122,7 +122,7 @@ $ahk = '.\runtime\AutoHotkey64.exe'
 & $ahk /ErrorStdOut .\tests\Interface.ahk | Out-Host
 ```
 
-The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. Palette tests cover light and dark modes, color changes, and invalid files. In both the main panel and external guide, the UI tests sample the rendered shadows, keycaps, and menu colors in each mode. They also use Down and Enter to select a layer and verify the filtered results. Sign-in tests use a temporary folder. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
+The tests check all bindings, Helium detection, repeat handling, and suspended hotkey registration. Palette tests cover light and dark modes, color changes, and invalid files. UI tests check whole rows, right-aligned keycaps, shadows, and menu colors in the main panel and external guides. They also select a layer with Down and Enter, search for long combinations, and clear empty searches. Sign-in tests use a temporary folder. Check chorded input, browser focus, and window manager shortcuts on a physical keyboard.
 
 ## Credits and license
 

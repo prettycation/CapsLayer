@@ -26,17 +26,17 @@ class PanelTheme {
         ui.dark := dark
         ui.colors := ui.win.colors := p
         ui.win.BackColor := p.background
-        ui.title.SetFont("c" p.accent)
-        headers := [ui.keysHeader, ui.actionsHeader]
+        ui.keyboard.SetFont("c" p.accent)
+        ui.title.SetFont("c" p.text)
+        ui.count.SetFont("c" p.textSecondary)
+        labels := [ui.keysHeader, ui.actionsHeader, ui.empty, ui.suggestion]
         if ui.guide {
-            headers.Push(ui.contextHeader)
+            labels.Push(ui.contextHeader)
             ui.footer.SetFont("c" p.textSecondary)
         }
-        for label in [ui.hint, ui.count]
-            label.SetFont("c" p.textSecondary)
-        for label in headers {
+        for label in labels {
             label.Opt("Background" p.card)
-            label.SetFont("c" p.accent " Bold")
+            label.SetFont("c" (label = ui.empty ? p.text : p.textSecondary))
         }
         for ctrl in [ui.query, ui.layer, ui.list] {
             ctrl.Opt("Background" (ctrl = ui.list ? p.card : p.control))
